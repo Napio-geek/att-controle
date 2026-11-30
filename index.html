@@ -90,6 +90,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 .pernoite-box{background:#fafcfd;border:1px solid var(--bd);border-radius:12px;padding:10px}
 .pernoite-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .mini-pill{background:#eaf1f2;color:var(--txt);padding:4px 8px;border-radius:99px;font-size:11px;font-weight:700;cursor:pointer}
+.roo-card{background:#fff;border:1px solid var(--bd);border-left:5px solid #07898c;border-radius:14px;padding:14px;margin:12px 0;box-shadow:0 2px 8px #0000000b}
+.roo-grid-info{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:8px 0;font-size:12px}
+.roo-photo-preview{max-width:100%;max-height:220px;border-radius:10px;border:1px solid #cbd5e1;margin-top:8px;object-fit:contain;display:block;background:#f8fafc}
+.roo-box-block{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin-top:6px;font-size:12px}
+@media(max-width:650px){.roo-grid-info{grid-template-columns:1fr}}
 
 @media(max-width:650px){.logo{height:46px;max-width:250px}.stats{gap:6px}.stat{padding:9px 6px}.stat strong{font-size:24px}.stat span{font-size:10px}.grid2,.filters,.pernoite-summary-grid{grid-template-columns:1fr}.nav button{max-width:none;font-size:9px}.sync-pill{font-size:10px;padding:5px 8px}.vehicle{flex-wrap:wrap}.quick-act-group{width:100%;justify-content:flex-end}}
 </style>
@@ -367,6 +372,125 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </div>
 </section>
 
+<section id="p-roo" class="page">
+<h1>Relatório de Ocorrências Operacionais (ROO)</h1>
+<p class="muted">CCO - São Francisco do Conde/BA • Preencha os campos do formulário, anexe foto comprobatória e gere o relatório.</p>
+
+<div class="card">
+  <h3 style="margin-top:0;color:var(--p)">1. Informações Gerais &amp; Detalhes da Viagem</h3>
+  <div class="grid2">
+    <div>
+      <label>Data</label>
+      <input id="rooData" type="date" class="field">
+    </div>
+    <div>
+      <label>Prefixo (Veículo)</label>
+      <input id="rooPrefixo" type="text" class="field" list="sugestoesVeiculos" placeholder="Ex: 99995">
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <label>Motorista (Nome)</label>
+      <input id="rooMotorista" type="text" class="field" list="sugestoesMotoristas" placeholder="Selecione ou digite o motorista" oninput="onRooMotoristaInput()">
+    </div>
+    <div>
+      <label>Matrícula</label>
+      <input id="rooMatricula" type="text" class="field" placeholder="Ex: 93011">
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <label>Linha</label>
+      <select id="rooLinha" class="field" onchange="onRooLinhaChange()">
+        <option value="">-- Selecione a linha --</option>
+        <option value="R05 (99991) - JABEQUARA X SEDE">R05 (99991) - JABEQUARA X SEDE</option>
+        <option value="R10 (99997) - SANTO ESTEVÃO X SEDE">R10 (99997) - SANTO ESTEVÃO X SEDE</option>
+        <option value="R09 (99993) - FERROLHO X SEDE">R09 (99993) - FERROLHO X SEDE</option>
+        <option value="R08 (99989) - CURUPEBA X SEDE">R08 (99989) - CURUPEBA X SEDE</option>
+        <option value="R11 (99987) - COROADO X SEDE">R11 (99987) - COROADO X SEDE</option>
+        <option value="R07 (99995) - SANTA ELISA X ROSEIRA">R07 (99995) - SANTA ELISA X ROSEIRA</option>
+        <option value="OUTRA">Outra linha (Digitar)...</option>
+      </select>
+      <input id="rooLinhaCustom" type="text" class="field" style="display:none;margin-top:8px" placeholder="Digite a linha">
+    </div>
+    <div>
+      <label>Serviço</label>
+      <select id="rooServico" class="field">
+        <option value="">-- Selecione --</option>
+        <option value="1">Serviço 1</option>
+        <option value="2">Serviço 2</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <label>Horário</label>
+      <input id="rooHorario" type="text" class="field" placeholder="Ex: 06:20">
+    </div>
+    <div>
+      <label>Sentido</label>
+      <select id="rooSentido" class="field">
+        <option value="">-- Selecione Ida ou Volta --</option>
+        <option value="Ida">Ida</option>
+        <option value="Volta">Volta</option>
+      </select>
+    </div>
+  </div>
+
+  <h3 style="margin-top:16px;color:var(--p)">2. Ocorrência, Medida e Comprovação Fotográfica</h3>
+  <label>Ocorrência (Título / Tipo)</label>
+  <input id="rooOcorrencia" type="text" class="field" placeholder="Ex: Descumprimento de horário / Avaria / Falha operacional">
+
+  <label>Descrição Detalhada</label>
+  <textarea id="rooDescricao" rows="3" class="field" placeholder="Descreva detalhadamente o ocorrido..."></textarea>
+
+  <div class="grid2">
+    <div>
+      <label>Medida Disciplinar Aplicada</label>
+      <textarea id="rooMedida" rows="2" class="field" placeholder="Ex: Advertência verbal / Orientação / Nenhuma"></textarea>
+    </div>
+    <div>
+      <label>Observações da Gestão</label>
+      <textarea id="rooObsGestao" rows="2" class="field" placeholder="Parecer ou observação da gestão..."></textarea>
+    </div>
+  </div>
+
+  <label>📷 Foto Comprobatória (Câmera / Print / Galeria)</label>
+  <input id="rooFotoInput" type="file" accept="image/*" class="field" onchange="handleRooPhotoSelect(event)">
+  <div id="rooFotoPreviewBox" style="display:none;margin-top:8px">
+    <img id="rooFotoPreviewImg" class="roo-photo-preview" alt="Prévia da foto">
+    <button type="button" class="btn danger small" style="margin-top:6px" onclick="clearRooPhoto()">🗑️ Remover Foto</button>
+  </div>
+
+  <div style="margin-top:14px">
+    <button type="button" class="btn" onclick="addRooItem()">＋ Registrar Ocorrência no ROO</button>
+  </div>
+</div>
+
+<div class="card">
+  <h3>📑 Ocorrências Registradas no ROO</h3>
+  <input id="searchRoo" class="search" placeholder="🔎 Buscar por motorista, matrícula, prefixo, linha, ocorrência..." oninput="renderRooList()" style="margin-bottom:10px">
+  <div class="filters" style="margin-bottom:10px">
+    <div>
+      <label>Data inicial</label>
+      <input id="rooHistIni" type="date" class="field" onchange="renderRooList()">
+    </div>
+    <div>
+      <label>Data final</label>
+      <input id="rooHistFim" type="date" class="field" onchange="renderRooList()">
+    </div>
+  </div>
+  <div class="actions" style="margin-bottom:12px">
+    <button type="button" class="btn" onclick="exportRooPDF()">📄 Imprimir / Salvar PDF Oficial (com Fotos)</button>
+    <button type="button" class="btn secondary" onclick="exportRooWord()">📝 Exportar Word (.doc com Fotos)</button>
+  </div>
+  <div id="rooHistoryList"></div>
+</div>
+</section>
+
 <section id="p-cadastros" class="page">
 <h1>Cadastros de Frota e Equipe</h1>
 <div class="actions" style="margin-bottom:14px">
@@ -493,6 +617,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
   <button type="button" id="nav-linhas" onclick="show('linhas')"><span class="ico">🚌</span>Linhas</button>
   <button type="button" id="nav-resumo" onclick="show('resumo')"><span class="ico">📱</span>Resumo</button>
   <button type="button" id="nav-diario" onclick="show('diario')"><span class="ico">📓</span>Diário</button>
+  <button type="button" id="nav-roo" onclick="show('roo')"><span class="ico">📋</span>ROO</button>
   <button type="button" id="nav-cadastros" onclick="show('cadastros')"><span class="ico">➕</span>Cadastros</button>
   <button type="button" id="nav-exportacao" onclick="show('exportacao')"><span class="ico">📤</span>Exportar</button>
 </nav>
@@ -665,6 +790,95 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
   </div>
 </div>
 
+<div id="editRooModal" class="modal-shield">
+  <div class="modalbox" style="max-width:560px;max-height:92vh;overflow-y:auto">
+    <h2>✏️ Editar Ocorrência do ROO</h2>
+    <input type="hidden" id="editRooId">
+    <div class="grid2">
+      <div>
+        <label>Data</label>
+        <input id="editRooData" type="date" class="field">
+      </div>
+      <div>
+        <label>Prefixo (Veículo)</label>
+        <input id="editRooPrefixo" type="text" class="field" list="sugestoesVeiculos">
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <label>Motorista</label>
+        <input id="editRooMotorista" type="text" class="field" list="sugestoesMotoristas">
+      </div>
+      <div>
+        <label>Matrícula</label>
+        <input id="editRooMatricula" type="text" class="field">
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <label>Linha</label>
+        <select id="editRooLinha" class="field" onchange="onEditRooLinhaChange()">
+          <option value="">-- Selecione a linha --</option>
+          <option value="R05 (99991) - JABEQUARA X SEDE">R05 (99991) - JABEQUARA X SEDE</option>
+          <option value="R10 (99997) - SANTO ESTEVÃO X SEDE">R10 (99997) - SANTO ESTEVÃO X SEDE</option>
+          <option value="R09 (99993) - FERROLHO X SEDE">R09 (99993) - FERROLHO X SEDE</option>
+          <option value="R08 (99989) - CURUPEBA X SEDE">R08 (99989) - CURUPEBA X SEDE</option>
+          <option value="R11 (99987) - COROADO X SEDE">R11 (99987) - COROADO X SEDE</option>
+          <option value="R07 (99995) - SANTA ELISA X ROSEIRA">R07 (99995) - SANTA ELISA X ROSEIRA</option>
+          <option value="OUTRA">Outra linha (Digitar)...</option>
+        </select>
+        <input id="editRooLinhaCustom" type="text" class="field" style="display:none;margin-top:8px" placeholder="Digite a linha">
+      </div>
+      <div>
+        <label>Serviço</label>
+        <select id="editRooServico" class="field">
+          <option value="">-- Selecione --</option>
+          <option value="1">Serviço 1</option>
+          <option value="2">Serviço 2</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <label>Horário</label>
+        <input id="editRooHorario" type="text" class="field">
+      </div>
+      <div>
+        <label>Sentido</label>
+        <select id="editRooSentido" class="field">
+          <option value="">-- Selecione --</option>
+          <option value="Ida">Ida</option>
+          <option value="Volta">Volta</option>
+        </select>
+      </div>
+    </div>
+    <label>Ocorrência</label>
+    <input id="editRooOcorrencia" type="text" class="field">
+    <label>Descrição</label>
+    <textarea id="editRooDescricao" rows="3" class="field"></textarea>
+    <div class="grid2">
+      <div>
+        <label>Medida Disciplinar Aplicada</label>
+        <textarea id="editRooMedida" rows="2" class="field"></textarea>
+      </div>
+      <div>
+        <label>Observações da Gestão</label>
+        <textarea id="editRooObsGestao" rows="2" class="field"></textarea>
+      </div>
+    </div>
+    <label>📷 Atualizar / Trocar Foto Comprobatória</label>
+    <input id="editRooFotoInput" type="file" accept="image/*" class="field" onchange="handleEditRooPhotoSelect(event)">
+    <div id="editRooFotoPreviewBox" style="display:none;margin-top:8px">
+      <img id="editRooFotoPreviewImg" class="roo-photo-preview" alt="Foto ROO">
+      <button type="button" class="btn danger small" style="margin-top:6px" onclick="clearEditRooPhoto()">🗑️ Remover Foto</button>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn secondary" onclick="closeEditRooModal()">Cancelar</button>
+      <button type="button" class="btn" onclick="saveEditRooItem()">Salvar Alterações</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 </div>
 
@@ -784,6 +998,7 @@ function normalizeDB(data){
   if(!Array.isArray(data.historico)) data.historico = [];
   if(!Array.isArray(data.resumos)) data.resumos = [];
   if(!Array.isArray(data.ocorrenciasAgenda)) data.ocorrenciasAgenda = [];
+  if(!Array.isArray(data.rooRegistros)) data.rooRegistros = [];
   data.ocorrenciasAgenda = data.ocorrenciasAgenda.map(item => {
     if(!item || typeof item !== 'object') return item;
     if(item.sentido === 'Ida' || item.sentido === 'Volta' || item.sentido === '') return item;
@@ -978,6 +1193,14 @@ function mergeDBs(baseA, baseB){
   });
   merged.ocorrenciasAgenda = Array.from(diarioMap.values()).sort((x,y) => `${y.data} ${y.hora}`.localeCompare(`${x.data} ${x.hora}`));
 
+  const rooMap = new Map();
+  [...a.rooRegistros, ...b.rooRegistros].forEach(item => {
+    if(!item) return;
+    const sig = item.id || `${item.data}|${item.motorista}|${item.prefixo}|${item.ocorrencia}`;
+    if(!rooMap.has(sig)) rooMap.set(sig, item);
+  });
+  merged.rooRegistros = Array.from(rooMap.values()).sort((x,y) => (y.numero || 0) - (x.numero || 0));
+
   merged.escalas = Object.assign({}, a.escalas, b.escalas);
   merged.linhasCustom = Object.assign({}, a.linhasCustom, b.linhasCustom);
   merged.pernoite = Object.assign({}, a.pernoite, b.pernoite);
@@ -995,6 +1218,7 @@ function renderAllViews(){
   renderResumoHistory();
   renderDiarioDatalists();
   renderDiarioList();
+  renderRooList();
   renderCad();
   renderFilters();
 }
@@ -1014,7 +1238,7 @@ async function syncFromCloud(manual = false){
     const raw = await fetchCloudJson(URL_PLANILHA);
     const cloudData = normalizeDB(raw);
     cleanExpiredDailyJustifications(cloudData);
-    const hasCloudData = cloudData.veiculos.length > 0 || cloudData.motoristas.length > 0 || cloudData.historico.length > 0 || cloudData.resumos.length > 0 || cloudData.ocorrenciasAgenda.length > 0;
+    const hasCloudData = cloudData.veiculos.length > 0 || cloudData.motoristas.length > 0 || cloudData.historico.length > 0 || cloudData.resumos.length > 0 || cloudData.ocorrenciasAgenda.length > 0 || cloudData.rooRegistros.length > 0;
 
     if(hasCloudData){
       if(cloudData.updatedAt >= db.updatedAt || manual){
@@ -1097,6 +1321,7 @@ function show(p, id){
   if(p==='linhas') renderLinhas();
   if(p==='resumo') { initResumoDefaults(); renderResumoOcorrencias(); renderResumoPreview(); renderResumoHistory(); }
   if(p==='diario') { initDiarioDefaults(); renderDiarioDatalists(); syncDiarioHorariosOptions(); renderDiarioList(); }
+  if(p==='roo') { initRooDefaults(); renderDiarioDatalists(); renderRooList(); }
   if(p==='cadastros') { renderCad(); renderMotoristas(); }
   if(p==='exportacao') { renderFilters(); refreshSyncUrlInput(); }
   if(p==='detail') renderDetail(id);
@@ -2434,6 +2659,580 @@ function exportDiarioWord(){
   URL.revokeObjectURL(url);
   toast('Arquivo Word (.doc) do diário baixado!');
 }
+
+
+let currentRooPhotoDataUrl = '';
+let currentEditRooPhotoDataUrl = '';
+
+function initRooDefaults(){
+  const dEl = document.getElementById('rooData');
+  const h = now();
+  if(dEl && !dEl.value){
+    const yyyy = h.getFullYear();
+    const mm = String(h.getMonth()+1).padStart(2,'0');
+    const dd = String(h.getDate()).padStart(2,'0');
+    dEl.value = `${yyyy}-${mm}-${dd}`;
+  }
+}
+
+function onRooMotoristaInput(){
+  const val = (document.getElementById('rooMotorista')?.value || '').trim();
+  const matInput = document.getElementById('rooMatricula');
+  if(!val || !matInput) return;
+  const m = val.match(/(?:-|[(])\s*(\d{4,6})\s*[)]?$/);
+  if(m){
+    matInput.value = m[1];
+  } else {
+    const found = (db.motoristas || []).find(d => d.name && d.name.toLowerCase() === val.toLowerCase());
+    if(found && found.matricula) matInput.value = found.matricula;
+  }
+}
+
+function onRooLinhaChange(){
+  const sel = document.getElementById('rooLinha')?.value || '';
+  const customInput = document.getElementById('rooLinhaCustom');
+  if(customInput) customInput.style.display = sel === 'OUTRA' ? 'block' : 'none';
+  const m = sel.match(/\((\d+)\)/);
+  const pInput = document.getElementById('rooPrefixo');
+  if(m && pInput && !pInput.value.trim()) pInput.value = m[1];
+}
+
+function compressImageToDataUrl(file, maxW = 900, quality = 0.72){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = function(e){
+      const img = new Image();
+      img.onload = function(){
+        let w = img.width;
+        let h = img.height;
+        if(w > maxW){
+          h = Math.round(h * (maxW / w));
+          w = maxW;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleRooPhotoSelect(ev){
+  const file = ev.target.files && ev.target.files[0];
+  if(!file) return;
+  try{
+    currentRooPhotoDataUrl = await compressImageToDataUrl(file, 900, 0.72);
+    const box = document.getElementById('rooFotoPreviewBox');
+    const img = document.getElementById('rooFotoPreviewImg');
+    if(img) img.src = currentRooPhotoDataUrl;
+    if(box) box.style.display = 'block';
+  }catch(err){
+    toast('Não foi possível processar a imagem.');
+  }
+}
+
+function clearRooPhoto(){
+  currentRooPhotoDataUrl = '';
+  const inp = document.getElementById('rooFotoInput');
+  const box = document.getElementById('rooFotoPreviewBox');
+  const img = document.getElementById('rooFotoPreviewImg');
+  if(inp) inp.value = '';
+  if(img) img.src = '';
+  if(box) box.style.display = 'none';
+}
+
+function getNextRooNumber(){
+  const nums = (db.rooRegistros || []).map(x => parseInt(x.numero, 10) || 0);
+  return (nums.length ? Math.max(...nums) : 0) + 1;
+}
+
+function addRooItem(){
+  initRooDefaults();
+  const data = document.getElementById('rooData').value;
+  const prefixo = document.getElementById('rooPrefixo').value.trim();
+  const motoristaRaw = document.getElementById('rooMotorista').value.trim();
+  const matricula = document.getElementById('rooMatricula').value.trim();
+  const selLinha = document.getElementById('rooLinha').value;
+  const linha = selLinha === 'OUTRA' ? (document.getElementById('rooLinhaCustom').value || '').trim() : selLinha.trim();
+  const servico = document.getElementById('rooServico').value;
+  const horario = document.getElementById('rooHorario').value.trim();
+  const sentido = document.getElementById('rooSentido').value;
+  const ocorrencia = document.getElementById('rooOcorrencia').value.trim();
+  const descricao = document.getElementById('rooDescricao').value.trim();
+  const medida = document.getElementById('rooMedida').value.trim();
+  const obsGestao = document.getElementById('rooObsGestao').value.trim();
+
+  if(!ocorrencia && !descricao){
+    toast('Informe o título da ocorrência ou a descrição.');
+    return;
+  }
+
+  const motoristaLimpo = motoristaRaw.replace(/\s*-\s*\d{4,6}$/, '').trim();
+  const numero = getNextRooNumber();
+
+  db.rooRegistros.unshift({
+    id: createUid(),
+    numero: numero,
+    data: data,
+    dataBR: formatDateBR(data),
+    matricula: matricula,
+    motorista: motoristaLimpo,
+    prefixo: prefixo,
+    linha: linha,
+    servico: servico,
+    horario: horario,
+    sentido: sentido,
+    ocorrencia: ocorrencia || 'Ocorrência Operacional',
+    descricao: descricao,
+    medida: medida,
+    obsGestao: obsGestao,
+    foto: currentRooPhotoDataUrl || '',
+    criadoEm: now().toISOString()
+  });
+
+  save();
+  document.getElementById('rooPrefixo').value = '';
+  document.getElementById('rooMotorista').value = '';
+  document.getElementById('rooMatricula').value = '';
+  document.getElementById('rooServico').value = '';
+  document.getElementById('rooHorario').value = '';
+  document.getElementById('rooSentido').value = '';
+  document.getElementById('rooOcorrencia').value = '';
+  document.getElementById('rooDescricao').value = '';
+  document.getElementById('rooMedida').value = '';
+  document.getElementById('rooObsGestao').value = '';
+  clearRooPhoto();
+
+  renderRooList();
+  toast(`Ocorrência Nº ${numero} salva no ROO!`);
+}
+
+function getFilteredRooItems(){
+  const q = (document.getElementById('searchRoo')?.value || '').toLowerCase();
+  const dtIni = document.getElementById('rooHistIni')?.value || '';
+  const dtFim = document.getElementById('rooHistFim')?.value || '';
+
+  return (db.rooRegistros || []).filter(item => {
+    const iDate = item.data || '';
+    if(dtIni && iDate && iDate < dtIni) return false;
+    if(dtFim && iDate && iDate > dtFim) return false;
+    if(!q) return true;
+    const blob = `${item.numero} ${item.dataBR||item.data} ${item.matricula} ${item.motorista} ${item.prefixo} ${item.linha} ${item.ocorrencia} ${item.descricao} ${item.medida} ${item.obsGestao}`.toLowerCase();
+    return blob.includes(q);
+  });
+}
+
+function renderRooList(){
+  const box = document.getElementById('rooHistoryList');
+  if(!box) return;
+  const items = getFilteredRooItems();
+  if(!items.length){
+    box.innerHTML = '<div class="empty">Nenhuma ocorrência registrada no ROO.</div>';
+    return;
+  }
+
+  box.innerHTML = items.map(item => `
+    <div class="roo-card">
+      <div class="activity-head">
+        <h3>📋 OCORRÊNCIA Nº ${esc(item.numero)} — ${esc(item.ocorrencia)}</h3>
+        ${item.foto ? '<span class="badge g">📷 Com Foto</span>' : '<span class="badge o">Sem Foto</span>'}
+      </div>
+      <div class="roo-grid-info">
+        <div>
+          <div><b>DATA:</b> ${esc(item.dataBR || formatDateBR(item.data))}</div>
+          <div><b>MATRÍCULA:</b> ${esc(item.matricula || '-')}</div>
+          <div><b>MOTORISTA:</b> ${esc(item.motorista || '-')}</div>
+          <div><b>PREFIXO:</b> ${esc(item.prefixo || '-')}</div>
+        </div>
+        <div>
+          <div><b>LINHA:</b> ${esc(item.linha || '-')}</div>
+          <div><b>SERVIÇO:</b> ${esc(item.servico || '-')}</div>
+          <div><b>HORÁRIO:</b> ${esc(item.horario || '-')}</div>
+          <div><b>SENTIDO:</b> ${esc(item.sentido || '-')}</div>
+        </div>
+      </div>
+      ${item.descricao ? `<div class="roo-box-block"><b>DESCRIÇÃO:</b><br><span style="white-space:pre-line">${esc(item.descricao)}</span></div>` : ''}
+      ${(item.medida || item.obsGestao) ? `
+        <div class="roo-grid-info" style="margin-top:6px">
+          <div><b>MEDIDA DISCIPLINAR APLICADA:</b><br>${esc(item.medida || '-')}</div>
+          <div><b>OBSERVAÇÕES DA GESTÃO:</b><br>${esc(item.obsGestao || '-')}</div>
+        </div>
+      ` : ''}
+      ${item.foto ? `<div><img src="${item.foto}" class="roo-photo-preview" alt="Comprovação Ocorrência ${esc(item.numero)}"></div>` : ''}
+      <div class="act-btns">
+        <button type="button" class="btn secondary small" onclick="openEditRooModal('${esc(item.id)}')">✏️ Editar</button>
+        <button type="button" class="btn danger small" onclick="deleteRooItem('${esc(item.id)}')">🗑️ Excluir</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function onEditRooLinhaChange(){
+  const sel = document.getElementById('editRooLinha')?.value || '';
+  const customInput = document.getElementById('editRooLinhaCustom');
+  if(customInput) customInput.style.display = sel === 'OUTRA' ? 'block' : 'none';
+}
+
+function openEditRooModal(id){
+  const item = (db.rooRegistros || []).find(x => x.id === id);
+  if(!item) return;
+  renderDiarioDatalists();
+  document.getElementById('editRooId').value = item.id;
+  document.getElementById('editRooData').value = item.data || '';
+  document.getElementById('editRooPrefixo').value = item.prefixo || '';
+  document.getElementById('editRooMotorista').value = item.motorista || '';
+  document.getElementById('editRooMatricula').value = item.matricula || '';
+
+  const selLinha = document.getElementById('editRooLinha');
+  const customLinha = document.getElementById('editRooLinhaCustom');
+  const ln = (item.linha || '').trim();
+  const isKnown = Array.from(selLinha.options).some(o => o.value === ln && o.value !== 'OUTRA');
+  if(!ln){
+    selLinha.value = '';
+    customLinha.style.display = 'none';
+    customLinha.value = '';
+  } else if(isKnown){
+    selLinha.value = ln;
+    customLinha.style.display = 'none';
+    customLinha.value = '';
+  } else {
+    selLinha.value = 'OUTRA';
+    customLinha.style.display = 'block';
+    customLinha.value = ln;
+  }
+
+  document.getElementById('editRooServico').value = item.servico || '';
+  document.getElementById('editRooHorario').value = item.horario || '';
+  document.getElementById('editRooSentido').value = item.sentido || '';
+  document.getElementById('editRooOcorrencia').value = item.ocorrencia || '';
+  document.getElementById('editRooDescricao').value = item.descricao || '';
+  document.getElementById('editRooMedida').value = item.medida || '';
+  document.getElementById('editRooObsGestao').value = item.obsGestao || '';
+
+  currentEditRooPhotoDataUrl = item.foto || '';
+  const box = document.getElementById('editRooFotoPreviewBox');
+  const img = document.getElementById('editRooFotoPreviewImg');
+  document.getElementById('editRooFotoInput').value = '';
+  if(currentEditRooPhotoDataUrl){
+    img.src = currentEditRooPhotoDataUrl;
+    box.style.display = 'block';
+  } else {
+    img.src = '';
+    box.style.display = 'none';
+  }
+
+  document.getElementById('editRooModal').style.display = 'flex';
+}
+
+function closeEditRooModal(){
+  document.getElementById('editRooModal').style.display = 'none';
+}
+
+async function handleEditRooPhotoSelect(ev){
+  const file = ev.target.files && ev.target.files[0];
+  if(!file) return;
+  try{
+    currentEditRooPhotoDataUrl = await compressImageToDataUrl(file, 900, 0.72);
+    const box = document.getElementById('editRooFotoPreviewBox');
+    const img = document.getElementById('editRooFotoPreviewImg');
+    if(img) img.src = currentEditRooPhotoDataUrl;
+    if(box) box.style.display = 'block';
+  }catch(err){
+    toast('Não foi possível processar a imagem.');
+  }
+}
+
+function clearEditRooPhoto(){
+  currentEditRooPhotoDataUrl = '';
+  document.getElementById('editRooFotoInput').value = '';
+  document.getElementById('editRooFotoPreviewImg').src = '';
+  document.getElementById('editRooFotoPreviewBox').style.display = 'none';
+}
+
+function saveEditRooItem(){
+  const id = document.getElementById('editRooId').value;
+  const item = (db.rooRegistros || []).find(x => x.id === id);
+  if(!item) return;
+
+  const data = document.getElementById('editRooData').value;
+  const selLinha = document.getElementById('editRooLinha').value;
+  const linha = selLinha === 'OUTRA' ? (document.getElementById('editRooLinhaCustom').value || '').trim() : selLinha.trim();
+
+  item.data = data;
+  item.dataBR = formatDateBR(data);
+  item.prefixo = document.getElementById('editRooPrefixo').value.trim();
+  item.motorista = document.getElementById('editRooMotorista').value.trim();
+  item.matricula = document.getElementById('editRooMatricula').value.trim();
+  item.linha = linha;
+  item.servico = document.getElementById('editRooServico').value;
+  item.horario = document.getElementById('editRooHorario').value.trim();
+  item.sentido = document.getElementById('editRooSentido').value;
+  item.ocorrencia = document.getElementById('editRooOcorrencia').value.trim() || 'Ocorrência Operacional';
+  item.descricao = document.getElementById('editRooDescricao').value.trim();
+  item.medida = document.getElementById('editRooMedida').value.trim();
+  item.obsGestao = document.getElementById('editRooObsGestao').value.trim();
+  item.foto = currentEditRooPhotoDataUrl || '';
+
+  save();
+  closeEditRooModal();
+  renderRooList();
+  toast('Ocorrência do ROO atualizada!');
+}
+
+function deleteRooItem(id){
+  if(confirm('Excluir esta ocorrência do ROO?')){
+    db.rooRegistros = (db.rooRegistros || []).filter(x => x.id !== id);
+    save();
+    renderRooList();
+    toast('Ocorrência removida.');
+  }
+}
+
+function buildRooOfficialHTML(items, forWord = false){
+  const logoTopSrc = "data:image/png;base64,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";
+  const watermarkSrc = "data:image/png;base64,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";
+  const ordered = items.slice().reverse();
+  const pages = [];
+
+  for (let i = 0; i < ordered.length; i += 2) {
+    const pair = ordered.slice(i, i + 2);
+    const blocksHtml = pair.map((item, idx) => {
+      const numVal = esc(item.numero || (i + idx + 1));
+      const dataVal = esc(item.dataBR || formatDateBR(item.data) || '');
+      const matVal = esc(item.matricula || '');
+      const motVal = esc(item.motorista || '');
+      const prefVal = esc(item.prefixo || '');
+      const linVal = esc(item.linha || '');
+      const srvVal = esc(item.servico || '');
+      const horVal = esc(item.horario || '');
+      const senVal = esc(item.sentido || '');
+      const ocorVal = esc(item.ocorrencia || '');
+      const descVal = esc(item.descricao || '');
+      const medVal = esc(item.medida || '');
+      const obsVal = esc(item.obsGestao || '');
+
+      return `
+      <div class="roo-occ-block">
+        <div class="roo-occ-header">
+          <span class="roo-occ-label">OCORRÊNCIA Nº:</span>
+          <span class="roo-occ-val">${numVal}</span>
+        </div>
+        <table class="roo-sheet-table">
+          <colgroup>
+            <col style="width:14%">
+            <col style="width:36%">
+            <col style="width:14%">
+            <col style="width:36%">
+          </colgroup>
+          <tr>
+            <th colspan="2" class="roo-sub-bar">INFORMAÇÕES GERAIS</th>
+            <th colspan="2" class="roo-sub-bar">DETALHES DA VIAGEM</th>
+          </tr>
+          <tr>
+            <td class="roo-lbl">DATA:</td>
+            <td class="roo-val">${dataVal}</td>
+            <td class="roo-lbl">LINHA:</td>
+            <td class="roo-val">${linVal}</td>
+          </tr>
+          <tr>
+            <td class="roo-lbl">MATRÍCULA:</td>
+            <td class="roo-val">${matVal}</td>
+            <td class="roo-lbl">SERVIÇO:</td>
+            <td class="roo-val">${srvVal}</td>
+          </tr>
+          <tr>
+            <td class="roo-lbl">MOTORISTA:</td>
+            <td class="roo-val">${motVal}</td>
+            <td class="roo-lbl">HORÁRIO:</td>
+            <td class="roo-val">${horVal}</td>
+          </tr>
+          <tr>
+            <td class="roo-lbl">PREFIXO:</td>
+            <td class="roo-val">${prefVal}</td>
+            <td class="roo-lbl">SENTIDO:</td>
+            <td class="roo-val">${senVal}</td>
+          </tr>
+          <tr>
+            <th colspan="2" class="roo-sub-bar">OCORRÊNCIA</th>
+            <th colspan="2" class="roo-sub-bar">DESCRIÇÃO</th>
+          </tr>
+          <tr>
+            <td colspan="2" class="roo-desc-center">${ocorVal}</td>
+            <td colspan="2" class="roo-desc-left">${descVal}</td>
+          </tr>
+          <tr class="roo-gap-row">
+            <td colspan="4"></td>
+          </tr>
+          <tr>
+            <th colspan="2" class="roo-dark-bar">MEDIDA DISCIPLINAR APLICADA</th>
+            <th colspan="2" class="roo-dark-bar">OBSERVAÇÕES DA GESTÃO</th>
+          </tr>
+          <tr>
+            <td colspan="2" class="roo-bottom-box">${medVal}</td>
+            <td colspan="2" class="roo-bottom-box">${obsVal}</td>
+          </tr>
+        </table>
+      </div>`;
+    }).join('');
+
+    pages.push(`
+    <div class="roo-page">
+      <img src="${watermarkSrc}" class="roo-watermark" alt="">
+      <div class="roo-top-bar">
+        <div class="roo-title-group">
+          <div class="roo-main-title">RELATÓRIO DE OCORRÊNCIAS OPERACIONAIS (ROO)</div>
+          <div class="roo-sub-title">CCO - São Fransico do Conde/BA</div>
+        </div>
+        <div class="roo-logo-box">
+          <img src="${logoTopSrc}" class="roo-logo-img" alt="Atlântico">
+        </div>
+      </div>
+      <div class="roo-body-content">
+        ${blocksHtml}
+      </div>
+    </div>`);
+  }
+
+  const comFoto = ordered.filter(item => Boolean(item.foto));
+  if (comFoto.length > 0) {
+    const cardsHtml = comFoto.map((item, idx) => {
+      const numVal = esc(item.numero || (idx + 1));
+      const dataVal = esc(item.dataBR || formatDateBR(item.data) || '');
+      const prefVal = esc(item.prefixo || '');
+      const linVal = esc(item.linha || '');
+      const horVal = esc(item.horario || '');
+      const motVal = esc(item.motorista || '');
+      const ocorVal = esc(item.ocorrencia || '');
+
+      return `
+      <div class="print-sheet-card">
+        <div class="print-sheet-meta">
+          <strong>OCORRÊNCIA Nº ${numVal}</strong> • DATA: ${dataVal} • PREFIXO: ${prefVal} • LINHA: ${linVal} • HORÁRIO: ${horVal}
+        </div>
+        <div class="print-sheet-submeta">
+          MOTORISTA: ${motVal} • OCORRÊNCIA: ${ocorVal}
+        </div>
+        <div class="print-sheet-imgwrap">
+          <img src="${item.foto}" class="print-sheet-img" alt="Foto Print Ocorrência ${numVal}">
+        </div>
+      </div>`;
+    }).join('');
+
+    pages.push(`
+    <div class="roo-page roo-print-tab-page">
+      <img src="${watermarkSrc}" class="roo-watermark" alt="">
+      <div class="roo-top-bar">
+        <div class="roo-title-group">
+          <div class="roo-main-title">ABA FOTO PRINT — COMPROVAÇÃO OPERACIONAL (ROO)</div>
+          <div class="roo-sub-title">CCO - São Fransico do Conde/BA • Registros de Tela / Evidências</div>
+        </div>
+        <div class="roo-logo-box">
+          <img src="${logoTopSrc}" class="roo-logo-img" alt="Atlântico">
+        </div>
+      </div>
+      <div class="roo-body-content">
+        <div class="print-sheet-list">
+          ${cardsHtml}
+        </div>
+      </div>
+    </div>`);
+  }
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Relatório de Ocorrências Operacionais (ROO)</title>
+<style>
+  @page { size: A4 portrait; margin: 10mm 10mm 10mm 12mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { font-family: Calibri, Arial, sans-serif; color: #000000; margin: 0; padding: 0; background: #ffffff; font-size: 10.5pt; }
+  .roo-page { position: relative; width: 100%; min-height: 272mm; padding: 2px 0; page-break-after: always; overflow: hidden; }
+  .roo-page:last-child { page-break-after: auto; }
+  .roo-watermark { position: absolute; right: 2px; top: 18px; width: 145px; height: auto; opacity: 0.35; pointer-events: none; z-index: 0; }
+  .roo-top-bar { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; min-height: 46px; }
+  .roo-title-group { flex: 1; padding-right: 12px; }
+  .roo-main-title { font-size: 15pt; font-weight: 700; color: #18605a; line-height: 1.15; }
+  .roo-sub-title { font-size: 11.5pt; font-weight: 400; color: #111827; margin-top: 2px; }
+  .roo-logo-box { flex: 0 0 auto; text-align: right; }
+  .roo-logo-img { height: 34px; width: auto; object-fit: contain; }
+  .roo-body-content { position: relative; z-index: 1; }
+  .roo-occ-block { margin-bottom: 14px; page-break-inside: avoid; }
+  .roo-occ-header { display: flex; align-items: center; padding: 2px 2px 3px 2px; font-size: 10.5pt; color: #000000; }
+  .roo-occ-label { min-width: 155px; font-weight: 400; }
+  .roo-occ-val { font-weight: 700; }
+  .roo-sheet-table { width: 100%; border-collapse: collapse; table-layout: fixed; background: transparent; }
+  .roo-sheet-table th, .roo-sheet-table td { border: 0.75pt solid #8c96a0; padding: 3px 6px; vertical-align: middle; line-height: 1.2; }
+  .roo-sub-bar { background-color: #249087 !important; color: #ffffff !important; font-size: 11pt; font-weight: 700; text-align: center; padding: 3px 6px; }
+  .roo-dark-bar { background-color: #18605a !important; color: #ffffff !important; font-size: 11pt; font-weight: 700; text-align: center; padding: 3px 6px; }
+  .roo-lbl { font-size: 10.5pt; font-weight: 700; color: #000000; text-align: left; background-color: rgba(255,255,255,0.72); }
+  .roo-val { font-size: 10.5pt; font-weight: 400; color: #000000; text-align: left; background-color: rgba(255,255,255,0.72); }
+  .roo-desc-center { height: 42px; text-align: center; vertical-align: middle; font-size: 10pt; white-space: pre-line; word-wrap: break-word; background-color: rgba(255,255,255,0.72); }
+  .roo-desc-left { height: 42px; text-align: left; vertical-align: middle; font-size: 10pt; white-space: pre-line; word-wrap: break-word; background-color: rgba(255,255,255,0.72); }
+  .roo-gap-row td { height: 8px; padding: 0; border-top: 0.75pt solid #8c96a0; border-bottom: 0.75pt solid #8c96a0; border-left: 0.75pt solid #8c96a0; border-right: 0.75pt solid #8c96a0; background-color: rgba(255,255,255,0.72); }
+  .roo-bottom-box { height: 34px; text-align: center; vertical-align: middle; font-size: 10pt; white-space: pre-line; word-wrap: break-word; background-color: rgba(255,255,255,0.72); }
+  .print-sheet-list { display: flex; flex-direction: column; gap: 12px; }
+  .print-sheet-card { border: 0.75pt solid #18605a; background: rgba(255,255,255,0.88); page-break-inside: avoid; }
+  .print-sheet-meta { background-color: #249087 !important; color: #ffffff !important; padding: 4px 8px; font-size: 10pt; font-weight: 700; }
+  .print-sheet-submeta { padding: 3px 8px; font-size: 9.5pt; color: #1f2937; border-bottom: 0.75pt solid #cbd5e1; background: #f8fafc; }
+  .print-sheet-imgwrap { padding: 8px; text-align: center; }
+  .print-sheet-img { max-width: 100%; max-height: 220px; width: auto; height: auto; object-fit: contain; border: 0.75pt solid #94a3b8; }
+  ${forWord ? '' : '@media print { .roo-page { min-height: auto; } }'}
+</style>
+</head>
+<body>
+  ${pages.join('')}
+</body>
+</html>`;
+}
+
+function exportRooPDF(){
+  const items = getFilteredRooItems();
+  if(!items.length){
+    toast('Nenhuma ocorrência no ROO para gerar PDF.');
+    return;
+  }
+  const win = window.open('', '_blank');
+  if(!win){
+    toast('Permita pop-ups no navegador para gerar o PDF.');
+    return;
+  }
+  win.document.open();
+  win.document.write(buildRooOfficialHTML(items, false));
+  win.document.close();
+  win.focus();
+  setTimeout(() => { win.print(); }, 450);
+  toast('Relatório ROO no padrão da planilha pronto para salvar em PDF!');
+}
+
+function exportRooWord(){
+  const items = getFilteredRooItems();
+  if(!items.length){
+    toast('Nenhuma ocorrência no ROO para exportar em Word.');
+    return;
+  }
+  const htmlDoc = buildRooOfficialHTML(items, true);
+  const blob = new Blob(['﻿', htmlDoc], { type: 'application/msword;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const d = now();
+  const stamp = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  a.href = url;
+  a.download = `ROO_SFC_${stamp}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Arquivo Word (.doc) do ROO baixado!');
+}
+
 
 function exportDiarioExcel(){
   if(typeof XLSX==='undefined') {
