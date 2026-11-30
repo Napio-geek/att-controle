@@ -2926,6 +2926,8 @@ function renderRooList(){
       ` : ''}
       ${thumbsHtml}
       <div class="act-btns">
+        <button type="button" class="btn small" onclick="exportSingleRooPDF('${esc(item.id)}')">📄 PDF desta Ocorrência</button>
+        <button type="button" class="btn secondary small" onclick="exportSingleRooWord('${esc(item.id)}')">📝 Word desta Ocorrência</button>
         <button type="button" class="btn secondary small" onclick="openEditRooModal('${esc(item.id)}')">✏️ Editar</button>
         <button type="button" class="btn danger small" onclick="deleteRooItem('${esc(item.id)}')">🗑️ Excluir</button>
       </div>
@@ -3247,12 +3249,24 @@ function buildRooOfficialHTML(items, forWord = false){
 </body>
 </html>`;
 }
-function exportRooPDF(){
-  const items = getFilteredRooItems();
-  if(!items.length){
-    toast('Nenhuma ocorrência no ROO para gerar PDF.');
-    return;
-  }
+
+function sanitizeFilePart(str){
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40);
+}
+
+function getRooSingleFileBaseName(item){
+  const num = String(item.numero || '1').padStart(2, '0');
+  const mot = sanitizeFilePart(item.motorista || 'ocorrencia');
+  const dt = sanitizeFilePart(item.data || '');
+  return `ROO_N${num}_${mot}${dt ? '_' + dt : ''}`;
+}
+
+function openRooPrintWindow(items){
   const win = window.open('', '_blank');
   if(!win){
     toast('Permita pop-ups no navegador para gerar o PDF.');
@@ -3294,7 +3308,44 @@ function exportRooPDF(){
     if(remaining <= 0) finishOnce();
     setTimeout(finishOnce, 1800);
   }
+}
 
+function exportSingleRooPDF(id){
+  const item = (db.rooRegistros || []).find(x => x.id === id);
+  if(!item){
+    toast('Ocorrência não encontrada.');
+    return;
+  }
+  openRooPrintWindow([item]);
+  toast(`PDF da Ocorrência Nº ${item.numero} pronto para salvar!`);
+}
+
+function exportSingleRooWord(id){
+  const item = (db.rooRegistros || []).find(x => x.id === id);
+  if(!item){
+    toast('Ocorrência não encontrada.');
+    return;
+  }
+  const htmlDoc = buildRooOfficialHTML([item], true);
+  const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${getRooSingleFileBaseName(item)}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast(`Word da Ocorrência Nº ${item.numero} baixado!`);
+}
+
+function exportRooPDF(){
+  const items = getFilteredRooItems();
+  if(!items.length){
+    toast('Nenhuma ocorrência no ROO para gerar PDF.');
+    return;
+  }
+  openRooPrintWindow(items);
   toast('Relatório ROO no padrão da planilha pronto para salvar em PDF!');
 }
 
