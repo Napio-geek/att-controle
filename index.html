@@ -2214,41 +2214,44 @@ function buildResumoTexto(){
 
   if(resumoEstilo === 'direto'){
     const tituloDireto = isParcial
-      ? `*Resumo Parcial Operacional - São Francisco do Conde (${dt})*`
-      : `*Resumo Operacional - São Francisco do Conde (${dt})*`;
-    let txt = `${tituloDireto}\n`;
-    if(isParcial) txt += `• *Período / Faixa:* ${faixaTxt}\n`;
-    if(operacaoTxt) txt += `• *Operação:* ${operacaoTxt}\n`;
-    txt += `\n• *Viagens Cumpridas:* ${perc}%\n`;
-    txt += `• *Viagens Não Cumpridas:* ${naoCump}`;
+      ? `*Resumo Operacional Parcial  — São Francisco do Conde*`
+      : `*Resumo Operacional — São Francisco do Conde*`;
+    let txt = `${tituloDireto}`;
+    if(operacaoTxt) txt += `\n*Operação: ${operacaoTxt}*`;
+    txt += `\n*Data*: ${dt}`;
+    if(isParcial) txt += `\n*Horário* : ${faixaTxt}`;
+    txt += `\n\nViagens Cumpridas: *${perc}%*`;
+    txt += `\nViagens Não Cumpridas: *${naoCump}*`;
     if(resumoOcorrencias.length > 0 && parseInt(naoCump, 10) > 0){
-      const detalhes = resumoOcorrencias.map(oc => {
-        const linhaNome = oc.linha === 'OUTRA' ? (oc.linhaCustom || 'Linha N/I') : oc.linha;
-        const veicTxt = oc.veiculo ? `Prefixo ${oc.veiculo}` : 'Prefixo N/I';
+      txt += `\n\n*${resumoOcorrencias.length > 1 ? 'Ocorrências' : 'Ocorrência'}:*`;
+      resumoOcorrencias.forEach((oc, i) => {
+        const linhaNome = oc.linha === 'OUTRA' ? (oc.linhaCustom || 'Não informada') : oc.linha;
+        const veicTxt = oc.veiculo || 'N/I';
         const drvOc = (oc.motorista || '').trim();
         const turnoOc = (oc.turno || '').trim();
         const sentidoLimpo = normalizeSentido(oc.sentido);
-        const extras = [];
-        if(turnoOc) extras.push(`Turno ${turnoOc}`);
-        if(drvOc) extras.push(`Motorista: ${drvOc}`);
-        if(oc.servico) extras.push(`Serviço ${oc.servico.replace(/^servi[çc]o\s*/i, '').trim()}`);
-        if(sentidoLimpo) extras.push(`Sentido ${sentidoLimpo}`);
-        if(oc.horario) extras.push(`Horário ${oc.horario}`);
-        const extraStr = extras.length ? ` [${extras.join(' • ')}]` : '';
-        return `${veicTxt} (${linhaNome})${extraStr} — ${oc.motivo.replace(/\.$/, '')}.`;
+        const motivoTxt = (oc.motivo || '').trim();
+        const prefix = resumoOcorrencias.length > 1 ? `\n\n*${i+1}.* ` : '\n';
+        txt += `${prefix}- *Linha*: ${linhaNome}`;
+        txt += `\n- *Prefixo*: ${veicTxt}`;
+        if(turnoOc) txt += `\n- *Turno*: ${turnoOc}`;
+        if(drvOc) txt += `\n- *Motorista*: ${drvOc}`;
+        if(oc.servico) txt += `\n- *Serviço*: ${oc.servico}`;
+        if(sentidoLimpo) txt += `\n- *Sentido*: ${sentidoLimpo}`;
+        if(oc.horario) txt += `\n- *Horário*: ${oc.horario}`;
+        txt += `\n- *Motivo*:${motivoTxt ? ' ' + motivoTxt : ''}`;
       });
-      txt += `\n\n*Obs.:* ${detalhes.join(' | ')}`;
     }
     return txt;
   }
 
   let txt = isParcial
-    ? `⏱️ *Resumo Parcial Operacional — São Francisco do Conde*`
+    ? `📊 *Resumo Operacional Parcial  — São Francisco do Conde*`
     : `📊 *Resumo Operacional — São Francisco do Conde*`;
-  if(isParcial) txt += `\n🕒 *Período:* ${faixaTxt}`;
-  if(operacaoTxt) txt += `\n🚌 *Operação:* ${operacaoTxt}`;
-  txt += `\n📅 Data: ${dt}`;
-  txt += `\n\n✅ *Viagens Cumpridas:* ${perc}%\n❌ *Viagens Não Cumpridas:* ${naoCump}`;
+  if(operacaoTxt) txt += `\n🚌*Operação: ${operacaoTxt}*`;
+  txt += `\n📅 *Data*: ${dt}`;
+  if(isParcial) txt += `\n🕒 *Horário* : ${faixaTxt}`;
+  txt += `\n\n✅ Viagens Cumpridas: *${perc}%*\n❌ Viagens Não Cumpridas: *${naoCump}*`;
   if(resumoOcorrencias.length > 0 && parseInt(naoCump, 10) > 0){
     txt += `\n\n⚠️ *${resumoOcorrencias.length > 1 ? 'Ocorrências' : 'Ocorrência'}:*`;
     resumoOcorrencias.forEach((oc, i) => {
@@ -2257,15 +2260,16 @@ function buildResumoTexto(){
       const drvOc = (oc.motorista || '').trim();
       const turnoOc = (oc.turno || '').trim();
       const sentidoLimpo = normalizeSentido(oc.sentido);
+      const motivoTxt = (oc.motivo || '').trim();
       const prefix = resumoOcorrencias.length > 1 ? `\n\n*${i+1}.* ` : '\n';
-      txt += `${prefix}- *Linha:* ${linhaNome}`;
-      txt += `\n- *Prefixo:* ${veicTxt}`;
-      if(turnoOc) txt += `\n- *Turno:* ${turnoOc}`;
-      if(drvOc) txt += `\n- *Motorista:* ${drvOc}`;
-      if(oc.servico) txt += `\n- *Serviço:* ${oc.servico}`;
-      if(sentidoLimpo) txt += `\n- *Sentido:* ${sentidoLimpo}`;
-      if(oc.horario) txt += `\n- *Horário:* ${oc.horario}`;
-      txt += `\n- *Motivo:* ${oc.motivo}`;
+      txt += `${prefix}- *Linha*: ${linhaNome}`;
+      txt += `\n- *Prefixo*: ${veicTxt}`;
+      if(turnoOc) txt += `\n- *Turno*: ${turnoOc}`;
+      if(drvOc) txt += `\n- *Motorista*: ${drvOc}`;
+      if(oc.servico) txt += `\n- *Serviço*: ${oc.servico}`;
+      if(sentidoLimpo) txt += `\n- *Sentido*: ${sentidoLimpo}`;
+      if(oc.horario) txt += `\n- *Horário*: ${oc.horario}`;
+      txt += `\n- *Motivo*:${motivoTxt ? ' ' + motivoTxt : ''}`;
     });
   }
   return txt;
