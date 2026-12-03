@@ -181,9 +181,33 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 
 <section id="p-resumo" class="page">
 <h1>Resumo Operacional e Ocorrências</h1>
-<p class="muted">Gere o resumo diário de São Francisco do Conde e registre ocorrências no histórico compartilhado.</p>
+<p class="muted">Gere o resumo diário ou parcial de São Francisco do Conde e registre ocorrências no histórico compartilhado.</p>
 
 <div class="card">
+  <label style="margin-top:0">Tipo de Resumo</label>
+  <div class="style-toggle">
+    <button type="button" id="btnTipoResumoDiario" class="style-btn active" onclick="setResumoTipo('diario')">📋 Resumo Diário (Fechamento)</button>
+    <button type="button" id="btnTipoResumoParcial" class="style-btn" onclick="setResumoTipo('parcial')">⏱️ Resumo Parcial (Por Faixa)</button>
+  </div>
+
+  <div id="resumoParcialFaixaBox" style="display:none;background:#f0f9f9;border:1px solid #cce3e4;border-radius:12px;padding:12px;margin:10px 0">
+    <label style="margin-top:0;color:var(--pd)">⏱️ Faixa Horária do Resumo Parcial (Envios Fixos)</label>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-top:6px">
+      <button type="button" id="btnFaixa1" class="style-btn active" onclick="setResumoParcialFaixa('Início da operação até 10:00', 'btnFaixa1')">🌅 Início até 10:00</button>
+      <button type="button" id="btnFaixa2" class="style-btn" onclick="setResumoParcialFaixa('10:00 às 14:00', 'btnFaixa2')">☀️ 10:00 às 14:00</button>
+      <button type="button" id="btnFaixa3" class="style-btn" onclick="setResumoParcialFaixa('14:00 às 17:00', 'btnFaixa3')">🌇 14:00 às 17:00</button>
+    </div>
+    <div style="margin-top:8px">
+      <label style="margin-top:4px;font-size:12px">Outra faixa / Ajuste rápido (Opcional)</label>
+      <select id="resumoParcialSelect" class="field" onchange="onResumoParcialSelectChange(this.value)">
+        <option value="Início da operação até 10:00">Início da operação até 10:00</option>
+        <option value="10:00 às 14:00">10:00 às 14:00</option>
+        <option value="14:00 às 17:00">14:00 às 17:00</option>
+        <option value="17:00 até encerramento">17:00 até encerramento</option>
+      </select>
+    </div>
+  </div>
+
   <div class="grid2">
     <div>
       <label>Data da Operação</label>
@@ -1072,6 +1096,8 @@ let currentVehicle = null;
 let pendingJustActivity = null;
 let currentEditingLineCode = null;
 let resumoEstilo = 'visual';
+let resumoTipo = 'diario';
+let resumoParcialFaixa = 'Início da operação até 10:00';
 let quickPanelFilter = 'all';
 let resumoOcorrencias = [
   { motorista: '', turno: '', veiculo: '99995', linha: 'R07 (99995) - SANTA ELISA X ROSEIRA', linhaCustom: '', servico: '1', sentido: 'Ida', horario: '06:20', motivo: 'Recolhido para a garagem devido a mau funcionamento.' }
@@ -1961,6 +1987,42 @@ function initResumoDefaults(){
   populateResumoMotoristas();
 }
 
+function setResumoTipo(tipo){
+  resumoTipo = tipo === 'parcial' ? 'parcial' : 'diario';
+  const btnD = document.getElementById('btnTipoResumoDiario');
+  const btnP = document.getElementById('btnTipoResumoParcial');
+  const boxP = document.getElementById('resumoParcialFaixaBox');
+  if(btnD) btnD.classList.toggle('active', resumoTipo === 'diario');
+  if(btnP) btnP.classList.toggle('active', resumoTipo === 'parcial');
+  if(boxP) boxP.style.display = resumoTipo === 'parcial' ? 'block' : 'none';
+  renderResumoPreview();
+}
+
+function setResumoParcialFaixa(faixa, btnId){
+  resumoParcialFaixa = faixa;
+  ['btnFaixa1', 'btnFaixa2', 'btnFaixa3'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.classList.toggle('active', id === btnId);
+  });
+  const sel = document.getElementById('resumoParcialSelect');
+  if(sel) sel.value = faixa;
+  renderResumoPreview();
+}
+
+function onResumoParcialSelectChange(val){
+  resumoParcialFaixa = val || 'Início da operação até 10:00';
+  const mapBtn = {
+    'Início da operação até 10:00': 'btnFaixa1',
+    '10:00 às 14:00': 'btnFaixa2',
+    '14:00 às 17:00': 'btnFaixa3'
+  };
+  ['btnFaixa1', 'btnFaixa2', 'btnFaixa3'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.classList.toggle('active', id === mapBtn[resumoParcialFaixa]);
+  });
+  renderResumoPreview();
+}
+
 function setResumoEstilo(estilo){
   resumoEstilo = estilo;
   document.getElementById('btnEstiloVisual').classList.toggle('active', estilo === 'visual');
@@ -2147,9 +2209,15 @@ function buildResumoTexto(){
   const operacaoTxt = (document.getElementById('resumoTurnoObs')?.value || '').trim();
   const perc = (document.getElementById('resumoPerc').value || '100').trim();
   const naoCump = document.getElementById('resumoNaoCump').value || '0';
+  const isParcial = resumoTipo === 'parcial';
+  const faixaTxt = (resumoParcialFaixa || 'Início da operação até 10:00').trim();
 
   if(resumoEstilo === 'direto'){
-    let txt = `*Resumo Operacional - São Francisco do Conde (${dt})*\n`;
+    const tituloDireto = isParcial
+      ? `*Resumo Parcial Operacional - São Francisco do Conde (${dt})*`
+      : `*Resumo Operacional - São Francisco do Conde (${dt})*`;
+    let txt = `${tituloDireto}\n`;
+    if(isParcial) txt += `• *Período / Faixa:* ${faixaTxt}\n`;
     if(operacaoTxt) txt += `• *Operação:* ${operacaoTxt}\n`;
     txt += `\n• *Viagens Cumpridas:* ${perc}%\n`;
     txt += `• *Viagens Não Cumpridas:* ${naoCump}`;
@@ -2174,7 +2242,10 @@ function buildResumoTexto(){
     return txt;
   }
 
-  let txt = `📊 *Resumo Operacional — São Francisco do Conde*`;
+  let txt = isParcial
+    ? `⏱️ *Resumo Parcial Operacional — São Francisco do Conde*`
+    : `📊 *Resumo Operacional — São Francisco do Conde*`;
+  if(isParcial) txt += `\n🕒 *Período:* ${faixaTxt}`;
   if(operacaoTxt) txt += `\n🚌 *Operação:* ${operacaoTxt}`;
   txt += `\n📅 Data: ${dt}`;
   txt += `\n\n✅ *Viagens Cumpridas:* ${perc}%\n❌ *Viagens Não Cumpridas:* ${naoCump}`;
@@ -2221,6 +2292,8 @@ function saveResumoToHistory(){
 
   db.resumos.unshift({
     id: createUid(),
+    tipo: resumoTipo,
+    faixa: resumoTipo === 'parcial' ? resumoParcialFaixa : '',
     data: dataIso,
     dataBR: formatDateBR(dataIso),
     perc: perc,
@@ -2261,15 +2334,20 @@ function renderResumoHistory(){
     box.innerHTML = '<div class="empty">Nenhum resumo encontrado no período selecionado.</div>';
     return;
   }
-  box.innerHTML = list.map(r => `
+  box.innerHTML = list.map(r => {
+    const badgeTipo = r.tipo === 'parcial'
+      ? `⏱️ Parcial (${esc(r.faixa || 'Faixa')}) • `
+      : `📋 Diário • `;
+    return `
     <div class="resumo-hist-item">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <b>📅 ${esc(r.dataBR || formatDateBR(r.data))} • ${esc(r.perc)}% cumpridas • ${esc(r.naoCumpridas)} não cumprida(s)</b>
+        <b>${badgeTipo}📅 ${esc(r.dataBR || formatDateBR(r.data))} • ${esc(r.perc)}% cumpridas • ${esc(r.naoCumpridas)} não cumprida(s)</b>
         <button type="button" class="btn danger small" style="padding:4px 8px;font-size:11px" onclick="deleteResumoItem('${esc(r.id)}')">🗑</button>
       </div>
       <div class="muted" style="margin-top:4px;white-space:pre-line">${esc(r.texto)}</div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 }
 
 function getDiarioLinhaValue(){
