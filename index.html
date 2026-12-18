@@ -204,6 +204,28 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
   <input id="escalaPdfObs" type="text" class="field" placeholder="Observação do dia para o PDF (ex.: reforço, troca de carro, chuva...)">
 </div>
 
+<div class="card" id="linhasReservaRetidoCard" style="margin-bottom:14px">
+  <h3 style="margin:0 0 10px">🛠️ Carros Reserva e Retidos (<span id="linhasRRDiaLabel"></span>)</h3>
+  <div class="grid2" style="gap:12px">
+    <div class="pernoite-box" style="border-color:#bae6fd">
+      <div style="font-size:12px;font-weight:700;color:#0369a1;margin-bottom:6px">🟦 Carro Reserva (<span id="countReservaDia">0</span>)</div>
+      <div style="display:flex;gap:6px;margin-bottom:6px">
+        <select id="selCarroReserva" class="field" style="flex:1;padding:8px;font-size:12px"></select>
+        <button type="button" class="btn small" style="padding:8px 10px;font-size:12px" onclick="addCarroStatusDia('reserva')">＋ Add</button>
+      </div>
+      <div id="listReservaDia" class="pernoite-chips"></div>
+    </div>
+    <div class="pernoite-box" style="border-color:#fecaca">
+      <div style="font-size:12px;font-weight:700;color:#b91c1c;margin-bottom:6px">🟥 Carro Retido (<span id="countRetidoDia">0</span>)</div>
+      <div style="display:flex;gap:6px;margin-bottom:6px">
+        <select id="selCarroRetido" class="field" style="flex:1;padding:8px;font-size:12px"></select>
+        <button type="button" class="btn danger small" style="padding:8px 10px;font-size:12px" onclick="addCarroStatusDia('retido')">＋ Add</button>
+      </div>
+      <div id="listRetidoDia" class="pernoite-chips"></div>
+    </div>
+  </div>
+</div>
+
 <div class="lines-grid" id="linesGrid"></div>
 </section>
 
@@ -1083,6 +1105,7 @@ function normalizeDB(data){
   if(!data.escalas || typeof data.escalas !== 'object') data.escalas = {};
   if(!data.linhasCustom || typeof data.linhasCustom !== 'object') data.linhasCustom = {};
   if(!data.pernoite || typeof data.pernoite !== 'object') data.pernoite = {};
+  if(!data.frotaStatusDia || typeof data.frotaStatusDia !== 'object') data.frotaStatusDia = {};
   if(!data.cameraChecks || typeof data.cameraChecks !== 'object') data.cameraChecks = {};
   if(typeof data.updatedAt !== 'number') data.updatedAt = 0;
   return data;
@@ -1282,6 +1305,7 @@ function mergeDBs(baseA, baseB){
   merged.escalas = Object.assign({}, a.escalas, b.escalas);
   merged.linhasCustom = Object.assign({}, a.linhasCustom, b.linhasCustom);
   merged.pernoite = Object.assign({}, a.pernoite, b.pernoite);
+  merged.frotaStatusDia = Object.assign({}, a.frotaStatusDia, b.frotaStatusDia);
   merged.cameraChecks = Object.assign({}, a.cameraChecks, b.cameraChecks);
 
   cleanExpiredDailyJustifications(merged);
@@ -1680,7 +1704,80 @@ function removeDriver(id){
   }
 }
 
+function getFrotaStatusDia(day){
+  if(!db.frotaStatusDia) db.frotaStatusDia = {};
+  if(!db.frotaStatusDia[day]) db.frotaStatusDia[day] = { reserva: [], retido: [] };
+  if(!Array.isArray(db.frotaStatusDia[day].reserva)) db.frotaStatusDia[day].reserva = [];
+  if(!Array.isArray(db.frotaStatusDia[day].retido)) db.frotaStatusDia[day].retido = [];
+  return db.frotaStatusDia[day];
+}
+
+function renderFrotaReservaRetido(){
+  const diaLbl = document.getElementById('linhasRRDiaLabel');
+  if(diaLbl) diaLbl.textContent = currentDay.toUpperCase();
+  const st = getFrotaStatusDia(currentDay);
+  const opts = '<option value="">-- Selecionar veículo --</option>' + db.veiculos.map(v =>
+    `<option value="${esc(v.id)}">${esc(v.codigo)}</option>`
+  ).join('');
+  const sRes = document.getElementById('selCarroReserva');
+  const sRet = document.getElementById('selCarroRetido');
+  if(sRes) sRes.innerHTML = opts;
+  if(sRet) sRet.innerHTML = opts;
+
+  const cRes = document.getElementById('countReservaDia');
+  const cRet = document.getElementById('countRetidoDia');
+  if(cRes) cRes.textContent = st.reserva.length;
+  if(cRet) cRet.textContent = st.retido.length;
+
+  const lRes = document.getElementById('listReservaDia');
+  const lRet = document.getElementById('listRetidoDia');
+  if(lRes){
+    lRes.innerHTML = st.reserva.length
+      ? st.reserva.map(id => {
+          const v = db.veiculos.find(x => x.id === id);
+          const cod = v ? v.codigo : id;
+          return `<span class="mini-pill" style="background:#e0f2fe;color:#0369a1" onclick="removeCarroStatusDia('reserva','${esc(id)}')" title="Toque para remover">🚌 ${esc(cod)} ✕</span>`;
+        }).join('')
+      : '<span class="muted" style="font-size:12px">Nenhum carro reserva</span>';
+  }
+  if(lRet){
+    lRet.innerHTML = st.retido.length
+      ? st.retido.map(id => {
+          const v = db.veiculos.find(x => x.id === id);
+          const cod = v ? v.codigo : id;
+          return `<span class="mini-pill" style="background:#fee2e2;color:#b91c1c" onclick="removeCarroStatusDia('retido','${esc(id)}')" title="Toque para remover">🚌 ${esc(cod)} ✕</span>`;
+        }).join('')
+      : '<span class="muted" style="font-size:12px">Nenhum carro retido</span>';
+  }
+}
+
+function addCarroStatusDia(tipo){
+  const sel = document.getElementById(tipo === 'reserva' ? 'selCarroReserva' : 'selCarroRetido');
+  const id = sel ? sel.value : '';
+  if(!id) { toast('Selecione um veículo.'); return; }
+  const st = getFrotaStatusDia(currentDay);
+  if(tipo === 'reserva'){
+    st.retido = st.retido.filter(x => x !== id);
+    if(!st.reserva.includes(id)) st.reserva.push(id);
+  } else {
+    st.reserva = st.reserva.filter(x => x !== id);
+    if(!st.retido.includes(id)) st.retido.push(id);
+  }
+  save();
+  renderFrotaReservaRetido();
+  toast(tipo === 'reserva' ? 'Adicionado aos Carros Reserva!' : 'Adicionado aos Carros Retidos!');
+}
+
+function removeCarroStatusDia(tipo, id){
+  const st = getFrotaStatusDia(currentDay);
+  st[tipo] = st[tipo].filter(x => x !== id);
+  save();
+  renderFrotaReservaRetido();
+  toast('Removido da lista.');
+}
+
 function renderLinhas(){
+  renderFrotaReservaRetido();
   document.querySelectorAll('.day-btn').forEach(b => {
     const bDay = b.getAttribute('data-day');
     b.classList.toggle('active', bDay === currentDay);
@@ -1721,8 +1818,8 @@ function renderLinhas(){
         let vA = db.veiculos.find(x => x.id === busA.id);
         let vB = db.veiculos.find(x => x.id === busB.id);
 
-        let codeA = vA ? vA.codigo : 'Carro A (Pendente)';
-        let codeB = vB ? vB.codigo : 'Carro B (Pendente)';
+        let codeA = vA ? vA.codigo : 'Serviço 1 (Pendente)';
+        let codeB = vB ? vB.codigo : 'Serviço 2 (Pendente)';
         let warnA = getBusConflictNote(vA);
         let warnB = getBusConflictNote(vB);
 
@@ -1758,7 +1855,7 @@ function renderLinhas(){
           
           <div style="margin:8px 0">${rowsHtml}</div>
 
-          <div class="sub-alloc-title">1. Carro A (Inicia na Sede):</div>
+          <div class="sub-alloc-title">1. Serviço 1 (Inicia na Sede):</div>
           ${!vA ? `
             <div class="alloc-inline-box">
               <select id="selBus_${l.code}_ida" class="field">${vehicleOptionsHtml}</select>
@@ -1785,7 +1882,7 @@ function renderLinhas(){
             ` : ''}
           </div>
 
-          <div class="sub-alloc-title" style="margin-top:10px">2. Carro B (Inicia no Destino):</div>
+          <div class="sub-alloc-title" style="margin-top:10px">2. Serviço 2 (Inicia no Destino):</div>
           ${!vB ? `
             <div class="alloc-inline-box">
               <select id="selBus_${l.code}_volta" class="field">${vehicleOptionsHtml}</select>
@@ -3579,14 +3676,14 @@ function exportWhatsAppEscala(turnoMode = 'todos'){
 
       texto += `📍 *${l.nome}* (Cruzada)\n`;
       if(turnoMode === 'manha'){
-        texto += `   • *Carro A (Manhã):* ${vA ? vA.codigo : 'Nenhum'} — ${busA.manha||'-'}\n`;
-        texto += `   • *Carro B (Manhã):* ${vB ? vB.codigo : 'Nenhum'} — ${busB.manha||'-'}\n`;
+        texto += `   • *Serviço 1 (Manhã):* ${vA ? vA.codigo : 'Nenhum'} — ${busA.manha||'-'}\n`;
+        texto += `   • *Serviço 2 (Manhã):* ${vB ? vB.codigo : 'Nenhum'} — ${busB.manha||'-'}\n`;
       } else if(turnoMode === 'tarde'){
-        texto += `   • *Carro A (Tarde):* ${vA ? vA.codigo : 'Nenhum'} — ${busA.tarde||'-'}\n`;
-        texto += `   • *Carro B (Tarde):* ${vB ? vB.codigo : 'Nenhum'} — ${busB.tarde||'-'}\n`;
+        texto += `   • *Serviço 1 (Tarde):* ${vA ? vA.codigo : 'Nenhum'} — ${busA.tarde||'-'}\n`;
+        texto += `   • *Serviço 2 (Tarde):* ${vB ? vB.codigo : 'Nenhum'} — ${busB.tarde||'-'}\n`;
       } else {
-        texto += `   • *Carro A:* ${vA ? vA.codigo : 'Nenhum'} (Manhã: ${busA.manha||'-'} / Tarde: ${busA.tarde||'-'})\n`;
-        texto += `   • *Carro B:* ${vB ? vB.codigo : 'Nenhum'} (Manhã: ${busB.manha||'-'} / Tarde: ${busB.tarde||'-'})\n`;
+        texto += `   • *Serviço 1:* ${vA ? vA.codigo : 'Nenhum'} (Manhã: ${busA.manha||'-'} / Tarde: ${busA.tarde||'-'})\n`;
+        texto += `   • *Serviço 2:* ${vB ? vB.codigo : 'Nenhum'} (Manhã: ${busB.manha||'-'} / Tarde: ${busB.tarde||'-'})\n`;
       }
       texto += `   • *Horários:* ${sched.ida}\n\n`;
     } else {
@@ -4033,18 +4130,18 @@ function buildEscalaDiaHTML(turno = 'todos'){
       if(temOcorrenciaAberta(vA ? vA.id : blocoA.id) || temOcorrenciaAberta(vB ? vB.id : blocoB.id)) flags.push('Ocorrência em aberto');
 
       const turnoCols = turno === 'manha'
-        ? '<td><strong>A:</strong> ' + escPdf(mA) + '<br><strong>B:</strong> ' + escPdf(mB) + '</td>'
+        ? '<td><strong>S1:</strong> ' + escPdf(mA) + '<br><strong>S2:</strong> ' + escPdf(mB) + '</td>'
         : turno === 'tarde'
-          ? '<td><strong>A:</strong> ' + escPdf(tA) + '<br><strong>B:</strong> ' + escPdf(tB) + '</td>'
-          : '<td><strong>A:</strong> ' + escPdf(mA) + '<br><strong>B:</strong> ' + escPdf(mB) + '</td><td><strong>A:</strong> ' + escPdf(tA) + '<br><strong>B:</strong> ' + escPdf(tB) + '</td>';
+          ? '<td><strong>S1:</strong> ' + escPdf(tA) + '<br><strong>S2:</strong> ' + escPdf(tB) + '</td>'
+          : '<td><strong>S1:</strong> ' + escPdf(mA) + '<br><strong>S2:</strong> ' + escPdf(mB) + '</td><td><strong>S1:</strong> ' + escPdf(tA) + '<br><strong>S2:</strong> ' + escPdf(tB) + '</td>';
 
       return '<tr>' +
         '<td><strong>' + escPdf(code) + '</strong><div class="sub">' + escPdf(lineNome) + ' (Cruzada)</div></td>' +
-        '<td><strong>A:</strong> ' + escPdf(codA) + '<br><strong>B:</strong> ' + escPdf(codB) + '</td>' +
-        '<td><strong>A:</strong> ' + escPdf(rotA) + '<br><strong>B:</strong> ' + escPdf(rotB) + '</td>' +
+        '<td><strong>S1:</strong> ' + escPdf(codA) + '<br><strong>S2:</strong> ' + escPdf(codB) + '</td>' +
+        '<td><strong>S1:</strong> ' + escPdf(rotA) + '<br><strong>S2:</strong> ' + escPdf(rotB) + '</td>' +
         turnoCols +
         '<td>' + escPdf(sched.ida || '—') + ' / ' + escPdf(sched.volta || '—') + '</td>' +
-        '<td>' + (flags.length ? '<span class="badge">' + escPdf(flags.join(' • ')) + '</span>' : '<span class="ok">OK</span>') + '</td>' +
+        '<td><span class="ok">OK</span></td>' +
       '</tr>';
     }
 
@@ -4072,7 +4169,7 @@ function buildEscalaDiaHTML(turno = 'todos'){
       '<td>' + escPdf(roteiro) + '</td>' +
       turnoCols +
       '<td>' + escPdf(sched.ida || '—') + ' / ' + escPdf(sched.volta || '—') + '</td>' +
-      '<td>' + (flags.length ? '<span class="badge">' + escPdf(flags.join(' • ')) + '</span>' : '<span class="ok">OK</span>') + '</td>' +
+      '<td><span class="ok">OK</span></td>' +
     '</tr>';
   }).join('');
 
@@ -4101,6 +4198,16 @@ function buildEscalaDiaHTML(turno = 'todos'){
       '<h1>Escala Operacional do Dia — ' + escPdf(dia.toUpperCase()) + ' (' + escPdf(tituloTurno) + ')</h1>' +
       '<div class="meta">Gerado em ' + escPdf(new Date().toLocaleString('pt-BR')) + ' • Campos em branco exibem "A definir" para conferência</div>' +
       '<table><thead><tr><th>Linha</th><th>Veículo</th><th>Roteiro</th>' + headersTurno + '<th>Ida / Volta</th><th>Status</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+      (function(){
+        const stDia = (typeof getFrotaStatusDia === 'function') ? getFrotaStatusDia(dia) : {reserva:[], retido:[]};
+        const resCodes = stDia.reserva.map(id => { const v = getVeiculoByIdOrCode(id); return v ? v.codigo : id; });
+        const retCodes = stDia.retido.map(id => { const v = getVeiculoByIdOrCode(id); return v ? v.codigo : id; });
+        return '<div class="obs" style="margin-top:10px;border-style:solid;border-color:#cbd5e1">' +
+          '<strong>Carro Reserva:</strong> ' + escPdf(resCodes.length ? resCodes.join(', ') : 'Nenhum') +
+          ' &nbsp;&nbsp;|&nbsp;&nbsp; ' +
+          '<strong>Carro Retido:</strong> ' + escPdf(retCodes.length ? retCodes.join(', ') : 'Nenhum') +
+        '</div>';
+      })() +
       (obs ? '<div class="obs"><strong>Observações do dia:</strong> ' + escPdf(obs) + '</div>' : '') +
     '</body></html>';
 }
