@@ -2199,6 +2199,199 @@ function setResumoTipo(tipo){
   if(boxP) boxP.style.display = resumoTipo === 'parcial' ? 'block' : 'none';
   if(boxM) boxM.style.display = resumoTipo === 'manha' ? 'block' : 'none';
   if(resumoTipo === 'manha') renderManhaRoteiros();
+  renderResumoPreview();
+}
+
+function setResumoParcialFaixa(faixa, btnId){
+  resumoParcialFaixa = faixa;
+  ['btnFaixa1','btnFaixa2','btnFaixa3'].forEach(id => {
+    const b = document.getElementById(id);
+    if(b) b.classList.toggle('active', id === btnId);
+  });
+  const sel = document.getElementById('resumoParcialSelect');
+  if(sel && Array.from(sel.options).some(o => o.value === faixa)) sel.value = faixa;
+  renderResumoPreview();
+}
+
+function onResumoParcialSelectChange(val){
+  resumoParcialFaixa = val;
+  const map = {
+    'Início da operação até 10:00': 'btnFaixa1',
+    '10:00 às 14:00': 'btnFaixa2',
+    '14:00 às 17:00': 'btnFaixa3'
+  };
+  ['btnFaixa1','btnFaixa2','btnFaixa3'].forEach(id => {
+    const b = document.getElementById(id);
+    if(b) b.classList.toggle('active', map[val] === id);
+  });
+  renderResumoPreview();
+}
+
+function setResumoEstilo(estilo){
+  resumoEstilo = estilo === 'direto' ? 'direto' : 'visual';
+  const btnV = document.getElementById('btnEstiloVisual');
+  const btnD = document.getElementById('btnEstiloDireto');
+  if(btnV) btnV.classList.toggle('active', resumoEstilo === 'visual');
+  if(btnD) btnD.classList.toggle('active', resumoEstilo === 'direto');
+  renderResumoPreview();
+}
+
+function formatDateBR(iso){
+  if(!iso) return '';
+  const parts = String(iso).split('-');
+  if(parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function calcResumoPerc(){
+  const prog = parseFloat(document.getElementById('resumoProg')?.value || '');
+  const naoCump = parseFloat(document.getElementById('resumoNaoCump')?.value || '0') || 0;
+  if(!isNaN(prog) && prog > 0){
+    const cumpridas = Math.max(0, prog - naoCump);
+    const perc = ((cumpridas / prog) * 100).toFixed(2).replace('.', ',');
+    const elPerc = document.getElementById('resumoPerc');
+    if(elPerc) elPerc.value = perc;
+  }
+  renderResumoPreview();
+}
+
+function addResumoOcorrencia(){
+  resumoOcorrencias.push({
+    motorista: '',
+    turno: '',
+    veiculo: '',
+    linha: 'R07 (99995) - SANTA ELISA X ROSEIRA',
+    linhaCustom: '',
+    servico: '1',
+    sentido: 'Ida',
+    horario: '',
+    motivo: ''
+  });
+  renderResumoOcorrencias();
+  renderResumoPreview();
+}
+
+function removeResumoOcorrencia(idx){
+  resumoOcorrencias.splice(idx, 1);
+  renderResumoOcorrencias();
+  renderResumoPreview();
+}
+
+function updateResumoOcorrencia(idx, field, val){
+  if(!resumoOcorrencias[idx]) return;
+  resumoOcorrencias[idx][field] = val;
+  if(field === 'linha' && val !== 'OUTRA'){
+    const m = val.match(/\((\d+)\)/);
+    if(m && !resumoOcorrencias[idx].veiculo) resumoOcorrencias[idx].veiculo = m[1];
+    renderResumoOcorrencias();
+  }
+  renderResumoPreview();
+}
+
+function importOcorrenciasFromDiario(){
+  const dataIso = document.getElementById('resumoData')?.value || '';
+  const items = (db.ocorrenciasAgenda || []).filter(it => !dataIso || it.data === dataIso);
+  if(!items.length){
+    toast('Nenhuma ocorrência encontrada no Diário para esta data.');
+    return;
+  }
+  resumoOcorrencias = items.map(it => ({
+    motorista: it.motorista || '',
+    turno: it.turno || '',
+    veiculo: it.veiculo || '',
+    linha: LINHAS_RESUMO_SFC.includes(it.linha) ? it.linha : (it.linha ? 'OUTRA' : 'R07 (99995) - SANTA ELISA X ROSEIRA'),
+    linhaCustom: LINHAS_RESUMO_SFC.includes(it.linha) ? '' : (it.linha || ''),
+    servico: it.servico || '1',
+    sentido: normalizeSentido(it.sentido),
+    horario: it.horario || '',
+    motivo: it.descricao || it.categoria || ''
+  }));
+  const elNao = document.getElementById('resumoNaoCump');
+  if(elNao) elNao.value = String(resumoOcorrencias.length);
+  calcResumoPerc();
+  renderResumoOcorrencias();
+  renderResumoPreview();
+  toast(`${items.length} ocorrência(s) puxada(s) do Diário!`);
+}
+
+function renderResumoOcorrencias(){
+  const box = document.getElementById('resumoOcorrenciasList');
+  if(!box) return;
+  const drivers = getAllMotoristasList();
+  box.innerHTML = resumoOcorrencias.map((oc, idx) => {
+    const linhaOpts = LINHAS_RESUMO_SFC.map(ln => `<option value="${esc(ln)}" ${oc.linha===ln?'selected':''}>${esc(ln)}</option>`).join('') +
+      `<option value="OUTRA" ${oc.linha==='OUTRA'?'selected':''}>Outra linha (Digitar)...</option>`;
+    return `
+      <div class="ocorrencia-item">
+        <div class="ocorrencia-top">
+          <span>⚠️ Ocorrência ${idx + 1}</span>
+          ${resumoOcorrencias.length > 1 ? `<button type="button" class="btn danger small" style="padding:3px 8px;font-size:11px" onclick="removeResumoOcorrencia(${idx})">✕</button>` : ''}
+        </div>
+        <div class="grid2">
+          <div>
+            <label style="margin-top:4px;font-size:12px">Linha</label>
+            <select class="field" onchange="updateResumoOcorrencia(${idx},'linha',this.value)">${linhaOpts}</select>
+            ${oc.linha==='OUTRA' ? `<input type="text" class="field" style="margin-top:6px" value="${esc(oc.linhaCustom||'')}" placeholder="Digite a linha" oninput="updateResumoOcorrencia(${idx},'linhaCustom',this.value)">` : ''}
+          </div>
+          <div>
+            <label style="margin-top:4px;font-size:12px">Prefixo</label>
+            <input type="text" class="field" value="${esc(oc.veiculo||'')}" placeholder="Ex: 99995" oninput="updateResumoOcorrencia(${idx},'veiculo',this.value)">
+          </div>
+        </div>
+        <div class="grid2">
+          <div>
+            <label style="margin-top:4px;font-size:12px">Turno</label>
+            <select class="field" onchange="updateResumoOcorrencia(${idx},'turno',this.value)">
+              <option value="" ${!oc.turno?'selected':''}>-- Selecione --</option>
+              <option value="Manhã" ${oc.turno==='Manhã'?'selected':''}>Manhã</option>
+              <option value="Tarde" ${oc.turno==='Tarde'?'selected':''}>Tarde</option>
+              <option value="Noite" ${oc.turno==='Noite'?'selected':''}>Noite</option>
+            </select>
+          </div>
+          <div>
+            <label style="margin-top:4px;font-size:12px">Motorista</label>
+            <input type="text" class="field" list="sugestoesMotoristas" value="${esc(oc.motorista||'')}" placeholder="Nome do motorista" oninput="updateResumoOcorrencia(${idx},'motorista',this.value)">
+          </div>
+        </div>
+        <div class="grid2">
+          <div>
+            <label style="margin-top:4px;font-size:12px">Serviço</label>
+            <select class="field" onchange="updateResumoOcorrencia(${idx},'servico',this.value)">
+              <option value="1" ${oc.servico==='1'?'selected':''}>1</option>
+              <option value="2" ${oc.servico==='2'?'selected':''}>2</option>
+            </select>
+          </div>
+          <div>
+            <label style="margin-top:4px;font-size:12px">Sentido</label>
+            <select class="field" onchange="updateResumoOcorrencia(${idx},'sentido',this.value)">
+              <option value="Ida" ${normalizeSentido(oc.sentido)==='Ida'?'selected':''}>Ida</option>
+              <option value="Volta" ${normalizeSentido(oc.sentido)==='Volta'?'selected':''}>Volta</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid2">
+          <div>
+            <label style="margin-top:4px;font-size:12px">Horário</label>
+            <input type="text" class="field" value="${esc(oc.horario||'')}" placeholder="Ex: 06:20" oninput="updateResumoOcorrencia(${idx},'horario',this.value)">
+          </div>
+          <div>
+            <label style="margin-top:4px;font-size:12px">Motivo</label>
+            <input type="text" class="field" value="${esc(oc.motivo||'')}" placeholder="Ex: Recolhido para a garagem..." oninput="updateResumoOcorrencia(${idx},'motivo',this.value)">
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function buildResumoTexto(){
+  initResumoDefaults();
+  const dataIso = document.getElementById('resumoData')?.value || '';
+  const dt = formatDateBR(dataIso) || '';
+  const operacaoTxt = (document.getElementById('resumoTurnoObs')?.value || '').trim();
+  const perc = (document.getElementById('resumoPerc')?.value || '100').trim();
+  const naoCump = (document.getElementById('resumoNaoCump')?.value || '0').trim();
+
   if(resumoTipo === 'manha'){
     const hRef = (document.getElementById('manhaHorario')?.value || '08:00').trim();
     const frota = (document.getElementById('manhaFrota')?.value || '9/9 (8 operando + 1 reserva operando)').trim();
@@ -2233,7 +2426,7 @@ function setResumoTipo(tipo){
     return txt;
   }
 
-    const isParcial = resumoTipo === 'parcial';
+  const isParcial = resumoTipo === 'parcial';
   const faixaTxt = (resumoParcialFaixa || 'Início da operação até 10:00').trim();
 
   if(resumoEstilo === 'direto'){
