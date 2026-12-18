@@ -235,9 +235,55 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 
 <div class="card">
   <label style="margin-top:0">Tipo de Resumo</label>
-  <div class="style-toggle">
-    <button type="button" id="btnTipoResumoDiario" class="style-btn active" onclick="setResumoTipo('diario')">📋 Resumo Diário (Fechamento)</button>
-    <button type="button" id="btnTipoResumoParcial" class="style-btn" onclick="setResumoTipo('parcial')">⏱️ Resumo Parcial (Por Faixa)</button>
+  <div class="style-toggle" style="flex-wrap:wrap">
+    <button type="button" id="btnTipoResumoDiario" class="style-btn active" onclick="setResumoTipo('diario')">📋 Resumo Diário</button>
+    <button type="button" id="btnTipoResumoParcial" class="style-btn" onclick="setResumoTipo('parcial')">⏱️ Resumo Parcial</button>
+    <button type="button" id="btnTipoResumoManha" class="style-btn" onclick="setResumoTipo('manha')">🌅 Resumo da Manhã</button>
+  </div>
+
+  <div id="resumoManhaBox" style="display:none;background:#f0f9f9;border:1px solid #cce3e4;border-radius:12px;padding:12px;margin:10px 0">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <label style="margin:0;color:var(--pd)">🌅 Dados do Resumo Operacional da Manhã (WhatsApp)</label>
+      <button type="button" class="btn secondary small" style="padding:6px 10px;font-size:11px" onclick="puxarDadosResumoManha()">🔄 Puxar dados do painel</button>
+    </div>
+    <div class="grid2">
+      <div>
+        <label style="margin-top:4px;font-size:12px">Horário de Referência</label>
+        <input id="manhaHorario" type="text" class="field" value="08:00" placeholder="Ex: 08:00" oninput="renderResumoPreview()">
+      </div>
+      <div>
+        <label style="margin-top:4px;font-size:12px">Frota Ativa / Total</label>
+        <input id="manhaFrota" type="text" class="field" placeholder="Ex: 6/6 em operação" oninput="renderResumoPreview()">
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <label style="margin-top:8px;font-size:12px">Na Garagem (Pernoite)</label>
+        <input id="manhaDentro" type="text" class="field" placeholder="Ex: 99991, 99993..." oninput="renderResumoPreview()">
+      </div>
+      <div>
+        <label style="margin-top:8px;font-size:12px">Dormem Fora (Rua)</label>
+        <input id="manhaFora" type="text" class="field" placeholder="Ex: Nenhum" oninput="renderResumoPreview()">
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <label style="margin-top:8px;font-size:12px">Carro Reserva</label>
+        <input id="manhaReserva" type="text" class="field" placeholder="Ex: Nenhum" oninput="renderResumoPreview()">
+      </div>
+      <div>
+        <label style="margin-top:8px;font-size:12px">Carro Retido</label>
+        <input id="manhaRetido" type="text" class="field" placeholder="Ex: Nenhum" oninput="renderResumoPreview()">
+      </div>
+    </div>
+    <div>
+      <label style="margin-top:8px;font-size:12px">Conferência (Validador / SD / Câmera)</label>
+      <input id="manhaConferencia" type="text" class="field" placeholder="Ex: Validador OK • SD OK • Câmeras OK" oninput="renderResumoPreview()">
+    </div>
+    <div>
+      <label style="margin-top:8px;font-size:12px">Observações da Manhã</label>
+      <textarea id="manhaObs" rows="2" class="field" placeholder="Observações gerais da abertura do turno..." oninput="renderResumoPreview()"></textarea>
+    </div>
   </div>
 
   <div id="resumoParcialFaixaBox" style="display:none;background:#f0f9f9;border:1px solid #cce3e4;border-radius:12px;padding:12px;margin:10px 0">
@@ -2114,15 +2160,64 @@ function initResumoDefaults(){
   populateResumoMotoristas();
 }
 
+function puxarDadosResumoManha(){
+  const dentroArr = [];
+  const foraArr = [];
+  (db.veiculos || []).forEach(v => {
+    const st = (db.pernoite && db.pernoite[v.id]) || 'dentro';
+    if(st === 'fora') foraArr.push(v.codigo);
+    else dentroArr.push(v.codigo);
+  });
+  const diaHoje = (typeof currentDay !== 'undefined' && currentDay) ? currentDay : 'segunda';
+  const stDia = (typeof getFrotaStatusDia === 'function') ? getFrotaStatusDia(diaHoje) : { reserva: [], retido: [] };
+  const mapCode = id => {
+    const v = (db.veiculos || []).find(x => x.id === id);
+    return v ? v.codigo : id;
+  };
+  const resArr = (stDia.reserva || []).map(mapCode);
+  const retArr = (stDia.retido || []).map(mapCode);
+
+  const totalV = (db.veiculos || []).length;
+  const valOk = (db.veiculos || []).filter(v => state(v, 'Checagem Diária Validador').c === 'g').length;
+  const sdOk = (db.veiculos || []).filter(v => state(v, 'Checagem de Cartão SD').c === 'g').length;
+  const camFail = (db.veiculos || []).filter(v => hasCameraIssue(v)).length;
+
+  const elFrota = document.getElementById('manhaFrota');
+  const elDentro = document.getElementById('manhaDentro');
+  const elFora = document.getElementById('manhaFora');
+  const elRes = document.getElementById('manhaReserva');
+  const elRet = document.getElementById('manhaRetido');
+  const elConf = document.getElementById('manhaConferencia');
+
+  if(elFrota) elFrota.value = totalV ? `${totalV - retArr.length}/${totalV} em operação` : '';
+  if(elDentro) elDentro.value = dentroArr.length ? dentroArr.join(', ') : 'Nenhum';
+  if(elFora) elFora.value = foraArr.length ? foraArr.join(', ') : 'Nenhum';
+  if(elRes) elRes.value = resArr.length ? resArr.join(', ') : 'Nenhum';
+  if(elRet) elRet.value = retArr.length ? retArr.join(', ') : 'Nenhum';
+  if(elConf) elConf.value = `Validador: ${valOk}/${totalV} • SD: ${sdOk}/${totalV} • Câmeras c/ pendência: ${camFail}`;
+  renderResumoPreview();
+  toast('Dados da manhã puxados do painel!');
+}
+
 function setResumoTipo(tipo){
-  resumoTipo = tipo === 'parcial' ? 'parcial' : 'diario';
+  if(tipo === 'parcial') resumoTipo = 'parcial';
+  else if(tipo === 'manha') resumoTipo = 'manha';
+  else resumoTipo = 'diario';
   const btnD = document.getElementById('btnTipoResumoDiario');
   const btnP = document.getElementById('btnTipoResumoParcial');
+  const btnM = document.getElementById('btnTipoResumoManha');
   const boxP = document.getElementById('resumoParcialFaixaBox');
+  const boxM = document.getElementById('resumoManhaBox');
   if(btnD) btnD.classList.toggle('active', resumoTipo === 'diario');
   if(btnP) btnP.classList.toggle('active', resumoTipo === 'parcial');
+  if(btnM) btnM.classList.toggle('active', resumoTipo === 'manha');
   if(boxP) boxP.style.display = resumoTipo === 'parcial' ? 'block' : 'none';
-  renderResumoPreview();
+  if(boxM) boxM.style.display = resumoTipo === 'manha' ? 'block' : 'none';
+  if(resumoTipo === 'manha' && !(document.getElementById('manhaFrota')?.value || '').trim()){
+    puxarDadosResumoManha();
+  } else {
+    renderResumoPreview();
+  }
 }
 
 function setResumoParcialFaixa(faixa, btnId){
@@ -2336,6 +2431,43 @@ function buildResumoTexto(){
   const operacaoTxt = (document.getElementById('resumoTurnoObs')?.value || '').trim();
   const perc = (document.getElementById('resumoPerc').value || '100').trim();
   const naoCump = document.getElementById('resumoNaoCump').value || '0';
+  if(resumoTipo === 'manha'){
+    const hRef = (document.getElementById('manhaHorario')?.value || '08:00').trim();
+    const frota = (document.getElementById('manhaFrota')?.value || '').trim();
+    const dentro = (document.getElementById('manhaDentro')?.value || 'Nenhum').trim();
+    const fora = (document.getElementById('manhaFora')?.value || 'Nenhum').trim();
+    const reserva = (document.getElementById('manhaReserva')?.value || 'Nenhum').trim();
+    const retido = (document.getElementById('manhaRetido')?.value || 'Nenhum').trim();
+    const conf = (document.getElementById('manhaConferencia')?.value || '').trim();
+    const obsM = (document.getElementById('manhaObs')?.value || '').trim();
+
+    if(resumoEstilo === 'direto'){
+      let txt = `*Resumo Operacional da Manhã — São Francisco do Conde*`;
+      if(operacaoTxt) txt += `\n*Operação: ${operacaoTxt}*`;
+      txt += `\n*Data*: ${dt} às ${hRef}`;
+      if(frota) txt += `\n\nFrota: *${frota}*`;
+      txt += `\nNa Garagem: ${dentro}`;
+      txt += `\nFora / Rua: ${fora}`;
+      txt += `\nCarro Reserva: ${reserva}`;
+      txt += `\nCarro Retido: ${retido}`;
+      if(conf) txt += `\n\n*Conferência*: ${conf}`;
+      if(obsM) txt += `\n\n*Observações*: ${obsM}`;
+      return txt;
+    }
+
+    let txt = `🌅 *Resumo Operacional da Manhã — São Francisco do Conde*`;
+    if(operacaoTxt) txt += `\n🚌 *Operação: ${operacaoTxt}*`;
+    txt += `\n📅 *Data*: ${dt} • 🕒 ${hRef}`;
+    if(frota) txt += `\n\n✅ Frota: *${frota}*`;
+    txt += `\n🏠 Na Garagem: ${dentro}`;
+    txt += `\n🌙 Fora / Rua: ${fora}`;
+    txt += `\n🟦 Carro Reserva: ${reserva}`;
+    txt += `\n🟥 Carro Retido: ${retido}`;
+    if(conf) txt += `\n\n📋 *Conferência*: ${conf}`;
+    if(obsM) txt += `\n\n⚠️ *Observações*: ${obsM}`;
+    return txt;
+  }
+
   const isParcial = resumoTipo === 'parcial';
   const faixaTxt = (resumoParcialFaixa || 'Início da operação até 10:00').trim();
 
@@ -2468,7 +2600,9 @@ function renderResumoHistory(){
   box.innerHTML = list.map(r => {
     const badgeTipo = r.tipo === 'parcial'
       ? `⏱️ Parcial (${esc(r.faixa || 'Faixa')}) • `
-      : `📋 Diário • `;
+      : r.tipo === 'manha'
+        ? `🌅 Manhã • `
+        : `📋 Diário • `;
     return `
     <div class="resumo-hist-item">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
