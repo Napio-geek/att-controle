@@ -3943,8 +3943,6 @@ function toast(t){
   setTimeout(()=>x.style.display='none', 2400);
 }
 
-setInterval(()=>{
-  cleanExpiredDailyJustifications(db);
 function escPdf(str){
   if(typeof esc === 'function') return esc(String(str ?? ''));
   return String(str ?? '')
@@ -4121,7 +4119,9 @@ function exportEscalaDiaPDF(turno = 'todos'){
     try{ win.print(); }catch(e){}
   }, 300);
 }
-;
+
+setInterval(()=>{
+  cleanExpiredDailyJustifications(db);
   if(document.getElementById('p-linhas').classList.contains('active')) renderLinhas();
   if(document.getElementById('p-painel').classList.contains('active')) renderPanel();
 }, 30000);
